@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reservas Cantina</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --primary:       #2563eb;
+    --primary-dark:  #1d4ed8;
+    --primary-light: #eff6ff;
+    --admin:         #7c3aed;
+    --admin-dark:    #6d28d9;
+    --admin-light:   #f5f3ff;
+    --success:       #16a34a;
+    --success-light: #f0fdf4;
+    --danger:        #dc2626;
+    --warn:          #d97706;
+    --gray-50:  #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-400: #9ca3af;
+    --gray-600: #4b5563;
+    --gray-800: #1f2937;
+    --radius: 12px;
+    --shadow:    0 4px 6px -1px rgba(0,0,0,.07), 0 2px 4px -1px rgba(0,0,0,.05);
+    --shadow-lg: 0 10px 15px -3px rgba(0,0,0,.08), 0 4px 6px -2px rgba(0,0,0,.04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--gray-50); color: var(--gray-800); min-height: 100vh; }
+
+  /* ── NAV ── */
+  nav { background: white; border-bottom: 1px solid var(--gray-200); padding: 0 20px; height: 58px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  .nav-brand { font-weight: 700; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; }
+  .nav-area { font-size: .75rem; font-weight: 600; padding: 3px 10px; border-radius: 20px; margin-left: 8px; }
+  .nav-area.user  { background: var(--primary-light); color: var(--primary); }
+  .nav-area.admin { background: var(--admin-light);   color: var(--admin); }
+  .nav-actions { display: flex; gap: 8px; }
+  .nav-btn { background: none; border: 1px solid var(--gray-200); border-radius: 8px; padding: 5px 12px; cursor: pointer; font-size: .82rem; color: var(--gray-600); transition: all .15s; font-family: inherit; }
+  .nav-btn:hover { background: var(--gray-100); }
+  .nav-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+  .nav-btn.admin-active { background: var(--admin); color: white; border-color: var(--admin); }
+
+  /* ── PAGES ── */
+  .page { display: none; max-width: 640px; margin: 0 auto; padding: 32px 16px; }
+  .page.active { display: block; }
+  .page-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 6px; }
+  .page-sub   { color: var(--gray-600); margin-bottom: 28px; }
+
+  /* ── ENTRY HOME ── */
+  .entry-hero { text-align: center; padding: 24px 0 32px; }
+  .entry-hero .hero-icon { font-size: 3.5rem; margin-bottom: 12px; }
+  .entry-hero h1 { font-size: 1.8rem; font-weight: 800; margin-bottom: 6px; }
+  .entry-hero p  { color: var(--gray-600); font-size: .95rem; }
+  .role-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 8px; }
+  .role-card {
+    border-radius: var(--radius); padding: 28px 20px; cursor: pointer;
+    transition: all .2s; text-align: center; border: 2px solid transparent;
+  }
+  .role-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+  .role-card .role-icon { font-size: 2.6rem; margin-bottom: 12px; }
+  .role-card .role-label { font-weight: 700; font-size: 1.05rem; margin-bottom: 4px; }
+  .role-card .role-desc  { font-size: .82rem; opacity: .8; }
+  .role-card.user-card  { background: var(--primary); color: white; }
+  .role-card.admin-card { background: var(--admin);   color: white; }
+
+  /* ── OPTION CARDS (user) ── */
+  .option-cards { display: flex; flex-direction: column; gap: 14px; }
+  .option-card  { background: white; border: 2px solid var(--gray-200); border-radius: var(--radius); padding: 20px 18px; cursor: pointer; transition: all .18s; display: flex; align-items: center; gap: 14px; }
+  .option-card:hover { border-color: var(--primary); box-shadow: var(--shadow-lg); transform: translateY(-1px); }
+  .option-card .icon  { font-size: 1.8rem; flex-shrink: 0; }
+  .option-card .label { font-weight: 600; font-size: 1rem; margin-bottom: 2px; }
+  .option-card .desc  { font-size: .82rem; color: var(--gray-600); }
+
+  /* ── FORM ── */
+  .form-section { background: white; border-radius: var(--radius); padding: 22px; margin-bottom: 14px; box-shadow: var(--shadow); }
+  .section-title { font-weight: 600; font-size: .95rem; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  label { display: block; font-size: .83rem; font-weight: 500; color: var(--gray-600); margin-bottom: 5px; }
+  input[type="date"], input[type="email"], input[type="text"], input[type="number"], input[type="time"], select {
+    width: 100%; padding: 9px 12px; border: 1.5px solid var(--gray-200); border-radius: 8px;
+    font-size: .93rem; color: var(--gray-800); background: white; outline: none; transition: border .15s; font-family: inherit; appearance: none;
+  }
+  input:focus, select:focus { border-color: var(--primary); }
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239ca3af' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px; }
+
+  /* ── SLOTS ── */
+  .slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 8px; }
+  .slot-btn { padding: 9px 8px; border: 1.5px solid var(--gray-200); border-radius: 8px; background: white; cursor: pointer; font-size: .86rem; font-weight: 500; text-align: center; transition: all .15s; line-height: 1.3; }
+  .slot-btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+  .slot-btn.selected  { background: var(--primary); border-color: var(--primary); color: white; }
+  .slot-btn:disabled  { opacity: .45; cursor: not-allowed; background: var(--gray-100); }
+  .slot-btn .slot-time  { font-weight: 600; font-size: .9rem; }
+  .slot-btn .slot-avail { font-size: .7rem; margin-top: 3px; }
+  .slot-avail.ok   { color: var(--success); }
+  .slot-avail.warn { color: var(--warn); }
+  .slot-avail.full { color: var(--danger); }
+  .slot-btn.selected .slot-avail { color: rgba(255,255,255,.75); }
+
+  /* ── MENU PREVIEW (admin info) ── */
+  .menu-info { background: var(--primary-light); border-radius: 8px; padding: 11px 13px; font-size: .85rem; margin-bottom: 14px; }
+  .menu-info .menu-row { display: flex; gap: 8px; margin-bottom: 4px; align-items: center; }
+  .menu-info .menu-row:last-child { margin-bottom: 0; }
+  .menu-info .menu-tag { background: var(--primary); color: white; font-size: .68rem; font-weight: 600; padding: 2px 7px; border-radius: 20px; white-space: nowrap; flex-shrink: 0; }
+  .menu-empty { color: var(--gray-400); font-size: .83rem; font-style: italic; }
+
+  /* ── FOOD SELECTOR ── */
+  .food-items { display: flex; flex-direction: column; gap: 8px; }
+  .food-section-lbl { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--gray-400); margin: 14px 0 6px; }
+  .food-section-lbl:first-child { margin-top: 0; }
+  .food-sublbl { font-size: .73rem; font-weight: 600; color: var(--gray-600); margin: 2px 0 6px 2px; }
+  .food-item { display: flex; align-items: center; justify-content: space-between; background: var(--gray-50); border: 1.5px solid var(--gray-200); border-radius: 12px; padding: 8px 12px 8px 8px; transition: all .15s; gap: 10px; }
+  .food-item.has-qty { border-color: var(--primary); background: var(--primary-light); box-shadow: 0 0 0 3px rgba(37,99,235,.08); }
+  .food-img { width: 58px; height: 58px; border-radius: 9px; object-fit: cover; flex-shrink: 0; background: var(--gray-200); }
+  .food-img-emoji { width: 58px; height: 58px; border-radius: 9px; flex-shrink: 0; background: var(--gray-100); display: flex; align-items: center; justify-content: center; font-size: 1.8rem; }
+  .food-item .food-name { font-weight: 600; font-size: .91rem; line-height: 1.3; }
+  .food-item .food-cat  { font-size: .72rem; color: var(--gray-400); margin-top: 2px; }
+  .qty-ctrl { display: flex; align-items: center; flex-shrink: 0; }
+  .qty-btn { width: 30px; height: 30px; border: 1.5px solid var(--gray-200); background: white; border-radius: 8px; font-size: 1.15rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .12s; font-family: inherit; font-weight: 600; color: var(--gray-600); flex-shrink:0; }
+  .qty-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .qty-num { min-width: 28px; text-align: center; font-weight: 700; font-size: .95rem; color: var(--gray-800); }
+  .food-req-hint { font-size: .78rem; color: var(--gray-400); margin-top: 8px; font-style: italic; }
+
+  /* ── AUTOCOMPLETE ── */
+  #ac-dropdown { position: fixed; background: white; border: 1.5px solid var(--gray-200); border-radius: 8px; box-shadow: var(--shadow-lg); z-index: 9999; max-height: 200px; overflow-y: auto; min-width: 220px; display: none; }
+  .ac-item { padding: 9px 14px; font-size: .9rem; cursor: pointer; color: var(--gray-800); transition: background .1s; }
+  .ac-item:hover, .ac-item.ac-active { background: var(--primary-light); color: var(--primary); font-weight: 500; }
+
+  /* ── BUTTONS ── */
+  .btn-primary { background: var(--primary); color: white; border: none; border-radius: 8px; padding: 12px 24px; font-size: .97rem; font-weight: 600; cursor: pointer; width: 100%; transition: background .15s; font-family: inherit; }
+  .btn-primary:hover    { background: var(--primary-dark); }
+  .btn-primary:disabled { background: var(--gray-400); cursor: not-allowed; }
+  .btn-outline { background: none; border: 1.5px solid var(--primary); color: var(--primary); border-radius: 8px; padding: 10px 20px; font-size: .9rem; font-weight: 600; cursor: pointer; width: 100%; margin-top: 10px; transition: all .15s; font-family: inherit; }
+  .btn-outline:hover { background: var(--primary-light); }
+  .back-link { display: inline-flex; align-items: center; gap: 5px; color: var(--gray-600); font-size: .88rem; cursor: pointer; margin-bottom: 18px; background: none; border: none; padding: 0; font-family: inherit; }
+  .back-link:hover { color: var(--primary); }
+
+  /* ── SUCCESS ── */
+  .success-card { background: var(--success-light); border: 1.5px solid #bbf7d0; border-radius: var(--radius); padding: 28px; text-align: center; }
+  .success-icon  { font-size: 3rem; margin-bottom: 10px; }
+  .success-title { font-weight: 700; font-size: 1.15rem; color: var(--success); margin-bottom: 8px; }
+  .success-detail { font-size: .88rem; color: var(--gray-600); line-height: 1.7; }
+  .success-badge  { display: inline-block; background: var(--success); color: white; font-weight: 700; font-size: 1.05rem; padding: 5px 18px; border-radius: 20px; margin: 14px 0; }
+  .email-notice { background: #fefce8; border: 1px solid #fde68a; border-radius: 8px; padding: 11px 14px; font-size: .81rem; color: #92400e; margin-top: 14px; line-height: 1.5; }
+
+  /* ── RESERVAS LIST ── */
+  .res-item { background: white; border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px; box-shadow: var(--shadow); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .res-type { font-size: .7rem; font-weight: 600; color: var(--primary); margin-bottom: 2px; text-transform: uppercase; letter-spacing: .04em; }
+  .res-main { font-weight: 600; font-size: .93rem; }
+  .res-sub  { font-size: .82rem; color: var(--gray-600); }
+  .res-del  { background: none; border: 1px solid var(--gray-200); border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: .78rem; color: var(--gray-600); transition: all .15s; flex-shrink: 0; font-family: inherit; }
+  .res-del:hover { background: #fef2f2; border-color: #fca5a5; color: var(--danger); }
+  .empty-msg { color: var(--gray-400); text-align: center; padding: 40px 0; font-size: .93rem; }
+
+  /* ── ADMIN TABS ── */
+  .cfg-tabs { display: flex; gap: 5px; margin-bottom: 22px; background: white; padding: 5px; border-radius: 10px; box-shadow: var(--shadow); }
+  .cfg-tab  { flex: 1; padding: 8px 6px; border: none; border-radius: 7px; font-size: .82rem; font-weight: 600; cursor: pointer; background: none; color: var(--gray-600); transition: all .15s; font-family: inherit; }
+  .cfg-tab:hover  { background: var(--gray-100); }
+  .cfg-tab.active { background: var(--admin); color: white; }
+  .cfg-panel { display: none; }
+  .cfg-panel.active { display: block; }
+
+  /* ── CONFIG CARDS ── */
+  .day-card   { background: white; border-radius: var(--radius); margin-bottom: 10px; box-shadow: var(--shadow); overflow: hidden; }
+  .day-header { padding: 13px 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; border-bottom: 1px solid transparent; transition: background .12s; }
+  .day-header:hover  { background: var(--gray-50); }
+  .day-header.open   { border-bottom-color: var(--gray-200); }
+  .day-name   { font-weight: 600; }
+  .day-status { font-size: .78rem; color: var(--gray-400); }
+  .day-status.set { color: var(--success); font-weight: 500; }
+  .day-body   { display: none; padding: 16px; }
+  .day-body.open { display: block; }
+  .form-row   { margin-bottom: 12px; }
+  .btn-save   { background: var(--success); color: white; border: none; border-radius: 8px; padding: 8px 18px; font-size: .88rem; font-weight: 600; cursor: pointer; transition: background .15s; margin-top: 4px; font-family: inherit; }
+  .btn-save:hover { background: #15803d; }
+
+  /* ── PLATO SELECTOR ── */
+  .plato-otros { margin-top: 7px; display: none; }
+  .plato-otros.visible { display: block; }
+
+  /* ── PLAZAS ── */
+  .cap-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .cap-row  { display: flex; align-items: center; gap: 10px; background: var(--gray-50); border-radius: 8px; padding: 9px 12px; }
+  .cap-row label { margin: 0; font-size: .83rem; font-weight: 600; flex: 1; }
+  .cap-row input[type="number"] { width: 68px; padding: 6px 10px; text-align: center; flex-shrink: 0; }
+  .cap-hint { font-size: .76rem; color: var(--gray-400); margin-top: 7px; }
+
+  /* ── EMAIL CONFIG ── */
+  .email-card { background: white; border-radius: var(--radius); padding: 20px; margin-bottom: 14px; box-shadow: var(--shadow); }
+  .email-card .section-title { margin-bottom: 14px; }
+  .schedule-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+  .schedule-row label { margin: 0; white-space: nowrap; font-size: .85rem; }
+  .schedule-row input[type="time"] { flex: 1; }
+  .schedule-status { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; padding: 5px 12px; border-radius: 20px; margin-top: 10px; }
+  .schedule-status.active { background: var(--success-light); color: var(--success); }
+  .schedule-status.inactive { background: var(--gray-100); color: var(--gray-600); }
+  .btn-send-now { background: var(--admin); color: white; border: none; border-radius: 8px; padding: 9px 18px; font-size: .88rem; font-weight: 600; cursor: pointer; transition: background .15s; font-family: inherit; margin-top: 12px; width: 100%; }
+  .btn-send-now:hover { background: var(--admin-dark); }
+  .info-box { background: var(--admin-light); border: 1px solid #ddd6fe; border-radius: 8px; padding: 11px 14px; font-size: .8rem; color: #5b21b6; line-height: 1.5; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<nav id="mainNav">
+  <div class="nav-brand">
+    <span>🍽️</span> Cantina
+    <span class="nav-area user" id="navAreaBadge" style="display:none"></span>
+  </div>
+  <div class="nav-actions" id="navActions"></div>
+</nav>
+
+<div class="page active" id="pageEntry">
+  <div class="entry-hero">
+    <div class="hero-icon">🍽️</div>
+    <h1>Cantina</h1>
+    <p>Sistema de reservas · Selecciona tu perfil</p>
+  </div>
+  <div class="role-cards">
+    <div class="role-card user-card" onclick="enterUser()">
+      <div class="role-icon">👤</div>
+      <div class="role-label">Soy usuario</div>
+      <div class="role-desc">Realizar y consultar reservas</div>
+    </div>
+    <div class="role-card admin-card" onclick="enterAdmin()">
+      <div class="role-icon">🔧</div>
+      <div class="role-label">Administrador</div>
+      <div class="role-desc">Gestionar menús, plazas y correos</div>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="pageUser">
+  <p class="page-title">¿Qué necesitas?</p>
+  <p class="page-sub">Elige el tipo de reserva</p>
+  <div class="option-cards">
+    <div class="option-card" onclick="startFlow('sitio-menu')">
+      <div class="icon">🪑🍛</div>
+      <div><div class="label">Reserva sitio y menú</div><div class="desc">Elige tu franja horaria y reserva el menú del día</div></div>
+    </div>
+    <div class="option-card" onclick="startFlow('para-llevar')">
+      <div class="icon">🥡</div>
+      <div><div class="label">Comida para llevar</div><div class="desc">Recoge el menú del día para comer fuera</div></div>
+    </div>
+    <div class="option-card" onclick="startFlow('solo-sitio')">
+      <div class="icon">🪑</div>
+      <div><div class="label">Solo sitio, sin comida</div><div class="desc">Reserva el espacio sin menú asignado</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="pageForm">
+  <button class="back-link" onclick="goUser()">← Volver</button>
+  <p class="page-title" id="formTitle"></p>
+  <p class="page-sub"   id="formSub"></p>
+
+  <div class="form-section">
+    <div class="section-title"><span>📅</span> Día de la reserva</div>
+    <div id="weekNotice"></div>
+    <label>Selecciona el día</label>
+    <input type="date" id="inputDate" onchange="onDateChange()">
+  </div>
+
+  <div class="form-section" id="sectionHorario">
+    <div class="section-title"><span>🕐</span> Franja horaria</div>
+    <p style="font-size:.83rem;color:var(--gray-600);margin-bottom:11px">Franjas de 30 min · disponibilidad en tiempo real</p>
+    <div class="slot-grid" id="slotGrid"></div>
+  </div>
+
+  <div class="form-section" id="sectionMenu" style="display:none">
+    <div class="section-title"><span>🍽️</span> Tu pedido</div>
+    <div class="food-items" id="foodItems">
+      </div>
+    <p class="food-req-hint" id="foodHint">Selecciona al menos 1 unidad de cualquier opción</p>
+  </div>
+
+  <div class="form-section">
+    <div class="section-title"><span>✉️</span> Tu email para la confirmación</div>
+    <input type="email" id="inputEmail" placeholder="nombre@empresa.com" oninput="checkForm()">
+  </div>
+
+  <button class="btn-primary" id="btnConfirmar" onclick="confirmarReserva()" disabled>Confirmar reserva</button>
+</div>
+
+<div class="page" id="pageSuccess">
+  <div class="success-card">
+    <div class="success-icon">✅</div>
+    <div class="success-title">¡Reserva confirmada!</div>
+    <div class="success-badge" id="successNum">#0001</div>
+    <div class="success-detail" id="successDetail"></div>
+    <div class="email-notice"  id="emailNotice"></div>
+  </div>
+  <button class="btn-outline" onclick="abrirEmail()">📧 Abrir correo de confirmación</button>
+  <br>
+  <button class="btn-primary" style="margin-top:10px" onclick="goUser()">Hacer otra reserva</button>
+</div>
+
+<div class="page" id="pageReservas">
+  <button class="back-link" onclick="goUser()">← Volver</button>
+  <p class="page-title">Mis reservas</p>
+  <p class="page-sub">Historial de reservas realizadas</p>
+  <div id="reservasList"></div>
+</div>
+
+<div class="page" id="pageAdmin">
+  <p class="page-title">Administración</p>
+  <p class="page-sub" style="margin-bottom:18px">Configura menú, plazas y notificaciones</p>
+
+  <div class="cfg-tabs">
+    <button class="cfg-tab active" id="tabMenuBtn"    onclick="switchTab('Menu')">🍽️ Menú</button>
+    <button class="cfg-tab"        id="tabPlazasBtn"  onclick="switchTab('Plazas')">🪑 Plazas</button>
+    <button class="cfg-tab"        id="tabEmailBtn"   onclick="switchTab('Email')">✉️ Email</button>
+    <button class="cfg-tab"        id="tabInformeBtn" onclick="switchTab('Informe')">📋 Informe</button>
+  </div>
+
+  <div class="cfg-panel active" id="panelMenu">
+
+    <div style="background:white;border-radius:var(--radius);padding:18px;margin-bottom:14px;box-shadow:var(--shadow);border:2px solid #e0e7ff;">
+      <div class="section-title" style="margin-bottom:10px"><span>📄</span> Cargar menú desde Excel</div>
+      <p style="font-size:.83rem;color:var(--gray-600);margin-bottom:14px">
+        Sube un fichero Excel (.xlsx) con 5 columnas en este orden (sin encabezados): <br>
+        <strong>Fecha (dd/mm/aaaa) | Opción 1 Primero | Opción 2 Primero | Opción 1 Segundo | Opción 2 Segundo</strong>
+      </p>
+      <input type="file" accept=".xlsx, .xls" onchange="cargarExcelMenu(event)" style="font-size:.85rem; padding: 5px; width:100%; border:1px dashed var(--admin); border-radius:8px; cursor:pointer;">
+    </div>
+
+    <div style="background:white;border-radius:var(--radius);padding:18px;margin-bottom:14px;box-shadow:var(--shadow);border:2px solid #e0e7ff;">
+      <div class="section-title" style="margin-bottom:10px"><span>📆</span> Periodo de reservas</div>
+      <p style="font-size:.83rem;color:var(--gray-600);margin-bottom:14px">Define las fechas disponibles para reservar. Solo se podrán hacer reservas dentro de este rango (días laborables).</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+        <div>
+          <label for="cfgStartDate">Fecha inicio</label>
+          <input type="date" id="cfgStartDate" onchange="saveCfgDates()">
+        </div>
+        <div>
+          <label for="cfgEndDate">Fecha fin</label>
+          <input type="date" id="cfgEndDate" onchange="saveCfgDates()">
+        </div>
+      </div>
+      <div id="cfgDateStatus" style="font-size:.82rem;"></div>
+    </div>
+
+    <div id="configMenuDays"></div>
+  </div>
+
+  <div class="cfg-panel" id="panelPlazas">
+
+    <div style="background:white;border-radius:var(--radius);padding:18px;margin-bottom:14px;box-shadow:var(--shadow);border:2px solid #e0e7ff;">
+      <div class="section-title" style="margin-bottom:12px"><span>⚡</span> Aplicar plazas a toda la semana</div>
+      <p style="font-size:.83rem;color:var(--gray-600);margin-bottom:12px">Establece el mismo número de plazas en todas las franjas de todos los días de golpe.</p>
+      <div style="display:flex;gap:10px;align-items:flex-end">
+        <div style="flex:1">
+          <label for="bulkPlazas">Número de plazas</label>
+          <input type="number" id="bulkPlazas" min="0" max="999" placeholder="Ej: 20">
+        </div>
+        <button onclick="aplicarPlazasMasivo()" style="background:var(--admin);color:white;border:none;border-radius:8px;padding:9px 18px;font-size:.88rem;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;flex-shrink:0">Aplicar a todos</button>
+      </div>
+      <p class="cap-hint" style="margin-top:8px">Introduce 0 para quitar el límite en toda la semana.</p>
+    </div>
+
+    <div id="configPlazasDays"></div>
+    <p style="font-size:.78rem;color:var(--gray-400);text-align:center;margin-top:6px">0 o vacío = sin límite. Solo aplica a reservas con sitio.</p>
+  </div>
+
+  <div class="cfg-panel" id="panelEmail">
+
+    <div class="email-card">
+      <div class="section-title"><span>📬</span> Email de la cantina</div>
+      <label>Dirección de copia en cada reserva</label>
+      <input type="email" id="cfgEmailCopia" placeholder="cantina@empresa.com" oninput="saveCfgEmail()">
+      <p class="cap-hint" style="margin-top:6px">Se añadirá en CC en cada confirmación individual que envíe el usuario</p>
+    </div>
+
+    <div class="email-card">
+      <div class="section-title"><span>📊</span> Resumen diario de reservas</div>
+      <label>Enviar resumen automático a las</label>
+      <div class="schedule-row">
+        <input type="time" id="cfgScheduleTime" onchange="saveScheduleTime()">
+      </div>
+      <div id="scheduleStatus"></div>
+      <p class="cap-hint" style="margin-top:8px">Selecciona la hora a la que quieres recibir el listado de reservas del día. La página debe estar abierta para el envío automático.</p>
+      <button class="btn-send-now" onclick="enviarResumenAhora()">📤 Enviar resumen ahora</button>
+      <div class="info-box">
+        El resumen incluye todas las reservas del día de hoy con nombre de usuario, tipo de reserva, franja y menú solicitado.
+      </div>
+    </div>
+
+  </div>
+
+  <div class="cfg-panel" id="panelInforme">
+    <div style="background:white;border-radius:var(--radius);padding:16px 18px;margin-bottom:14px;box-shadow:var(--shadow);display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+      <div style="flex:1;min-width:130px">
+        <label for="infFechaDesde">Desde</label>
+        <input type="date" id="infFechaDesde" onchange="renderInformeTab()">
+      </div>
+      <div style="flex:1;min-width:130px">
+        <label for="infFechaHasta">Hasta</label>
+        <input type="date" id="infFechaHasta" onchange="renderInformeTab()">
+      </div>
+      <button onclick="infHoy()" style="background:var(--admin);color:white;border:none;border-radius:8px;padding:9px 14px;font-size:.83rem;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap">Hoy</button>
+      <button onclick="infSemana()" style="background:var(--admin-dark);color:white;border:none;border-radius:8px;padding:9px 14px;font-size:.83rem;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap">Esta semana</button>
+    </div>
+    <div id="informeContent"></div>
+  </div>
+
+</div>
+
+<div id="ac-dropdown"></div>
+
+<script>
+  /* ── DATOS ─────────────────────────────────────────────────────── */
+  const DAYS  = ['Lunes','Martes','Miércoles','Jueves','Viernes'];
+  const SLOTS = ['13:30','14:00','14:30','15:00','15:30'];
+  const FOOD_ITEMS = [
+    { id:'ensalada',  name:'Ensalada Maxi',   icon:'🥗' },
+    { id:'pechuga',   name:'Plancha Pechuga', icon:'🍗' },
+    { id:'lomo',      name:'Plancha Lomo',    icon:'🥩' },
+    { id:'hamburguesa', name:'Hamburguesa',   icon:'🍔' }
+  ];
+  const TYPE_LABELS = { 'sitio-menu':'Sitio + Menú', 'para-llevar':'Para llevar', 'solo-sitio':'Solo sitio' };
+  const HAS_SEAT    = t => t === 'sitio-menu' || t === 'solo-sitio';
+
+  const DISH_SUGGESTIONS = [
+    // Primeros
+    'Lentejas con chorizo','Potaje de garbanzos','Judías verdes con jamón',
+    'Sopa de fideos','Sopa de cocido','Caldo de pollo',
+    'Crema de verduras','Crema de calabaza','Crema de puerros',
+    'Gazpacho','Salmorejo','Ensalada mixta','Ensalada César',
+    'Macarrones con tomate','Espaguetis boloñesa','Pasta carbonara',
+    'Arroz a la cubana','Arroz con verduras','Paella de verduras',
+    'Pisto manchego','Revuelto de setas','Revuelto de espárragos',
+    'Patatas bravas','Croquetas caseras',
+    // Segundos
+    'Pollo al horno con patatas','Pollo a la plancha','Muslo de pollo asado',
+    'Pechuga a la plancha','Pechuga empanada',
+    'Merluza a la romana','Merluza al horno','Salmón a la plancha',
+    'Bacalao al pil-pil','Bacalao a la vizcaína',
+    'Dorada al horno','Lubina a la sal','Rodaballo al horno',
+    'Sepia a la plancha','Calamares a la romana',
+    'Filete de ternera','Entrecot a la plancha','Chuletillas de cordero',
+    'Lomo de cerdo a la plancha','Secreto ibérico',
+    'Hamburguesa casera','Albóndigas en salsa','Carrillera estofada',
+    'Tortilla española','Huevos rotos con jamón',
+  ];
+
+  let foodQty = {}; // { ensalada: 0, pechuga: 0, ... }
+
+  let currentFlow  = null;
+  let selectedSlot = null;
+  let lastReserva  = null;
+  let activeTab    = 'Menu';
+  let currentRole  = null; // 'user' | 'admin'
+
+  let reservas       = JSON.parse(localStorage.getItem('cantina_reservas') || '[]');
+  let menus          = JSON.parse(localStorage.getItem('cantina_menus')    || '{}');
+  let capacidades    = JSON.parse(localStorage.getItem('cantina_caps')     || '{}');
+  let reservaCounter = parseInt(localStorage.getItem('cantina_counter')    || '0');
+  let cfgEmailCopia  = localStorage.getItem('cantina_cfg_email')    || '';
+  let cfgSchedule    = localStorage.getItem('cantina_schedule_time') || '';
+  let cfgStartDate   = localStorage.getItem('cantina_cfg_start') || '';
+  let cfgEndDate     = localStorage.getItem('cantina_cfg_end')   || '';
+
+  function saveData() {
+    localStorage.setItem('cantina_reservas', JSON.stringify(reservas));
+    localStorage.setItem('cantina_menus',    JSON.stringify(menus));
+    localStorage.setItem('cantina_caps',     JSON.stringify(capacidades));
+    localStorage.setItem('cantina_counter',  String(reservaCounter));
+  }
+
+/* ── EXCEL CARGA DE MENÚ ───────────────────────────────────────── */
+  function cargarExcelMenu(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      try {
+        const data = new Uint8Array(evt.target.result);
+        const workbook = XLSX.read(data, {type: 'array', cellDates: true});
+        const firstSheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[firstSheetName];
+        const rows = XLSX.utils.sheet_to_json(worksheet, {header: 1, dateNF: 'dd/mm/yyyy'});
+
+        let loadedCount = 0;
+        let minDate = null;
+        let maxDate = null;
+
+        rows.forEach((row) => {
+          if (!row || row.length < 1) return;
+
+          let dateVal = row[0];
+          let p1op1 = row[1] || '';
+          let p1op2 = row[2] || '';
+          let p2op1 = row[3] || '';
+          let p2op2 = row[4] || '';
+
+          if (!dateVal) return;
+
+          let dayName = null;
+          let dObj = null;
+
+          // Extraer el objeto fecha según cómo lo interprete SheetJS
+          if (dateVal instanceof Date) {
+             dObj = dateVal;
+          } else if (typeof dateVal === 'string') {
+             const parts = dateVal.split('/');
+             if (parts.length === 3) {
+               dObj = new Date(parts[2], parts[1] - 1, parts[0]);
+             }
+          }
+
+          // Validar que es una fecha correcta y es día laborable
+          if (dObj && !isNaN(dObj)) {
+             const dow = dObj.getDay();
+             if (dow >= 1 && dow <= 5) { // Lunes a Viernes
+               dayName = DAYS[dow - 1];
+               
+               // Registrar fecha mínima y máxima para el periodo de reservas
+               if (!minDate || dObj < minDate) minDate = dObj;
+               if (!maxDate || dObj > maxDate) maxDate = dObj;
+             }
+          }
+
+          if (dayName) {
+             menus[dayName] = {
+               p1op1: String(p1op1).trim(),
+               p1op2: String(p1op2).trim(),
+               p2op1: String(p2op1).trim(),
+               p2op2: String(p2op2).trim()
+             };
+             loadedCount++;
+          }
+        });
+
+        if (loadedCount > 0) {
+           saveData();
+           renderMenuTab();
+
+           // Actualizar automáticamente el Periodo de reservas
+           if (minDate && maxDate) {
+             const fmtDate = (d) => {
+               const yy = d.getFullYear();
+               const mm = String(d.getMonth() + 1).padStart(2, '0');
+               const dd = String(d.getDate()).padStart(2, '0');
+               return `${yy}-${mm}-${dd}`;
+             };
+             
+             document.getElementById('cfgStartDate').value = fmtDate(minDate);
+             document.getElementById('cfgEndDate').value = fmtDate(maxDate);
+             saveCfgDates(); // Guarda en localStorage y renderiza la etiqueta visual
+           }
+
+           alert(`¡Se han cargado los menús de ${loadedCount} día(s) correctamente y el periodo de reservas se ha actualizado!`);
+        } else {
+           alert('No se encontraron fechas válidas en el Excel. Recuerda usar la primera columna con fechas en formato dd/mm/aaaa.');
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Hubo un error al leer el archivo Excel.');
+      }
+      e.target.value = ''; // Resetea el input para permitir subir el mismo archivo de nuevo si se corrige
+    };
+    reader.readAsArrayBuffer(file);
+  }
+  /* ── NAV ────────────────────────────────────────────────────────── */
+  function setNav(role) {
+    const badge   = document.getElementById('navAreaBadge');
+    const actions = document.getElementById('navActions');
+    if (!role) {
+      badge.style.display = 'none';
+      actions.innerHTML   = '';
+      return;
+    }
+    badge.style.display     = 'inline-flex';
+    badge.className         = 'nav-area ' + role;
+    badge.textContent       = role === 'user' ? 'Usuario' : 'Admin';
+
+    if (role === 'user') {
+      actions.innerHTML = `
+        <button class="nav-btn active" onclick="goUser()">Inicio</button>
+        <button class="nav-btn"        onclick="showReservas()">Mis reservas</button>
+        <button class="nav-btn"        onclick="goEntry()">← Salir</button>`;
+    } else {
+      actions.innerHTML = `
+        <button class="nav-btn admin-active" onclick="showPage('pageAdmin')">Panel admin</button>
+        <button class="nav-btn"              onclick="goEntry()">← Salir</button>`;
+    }
+  }
+
+  /* ── ROUTING ────────────────────────────────────────────────────── */
+  function showPage(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function goEntry() {
+    currentRole = null;
+    setNav(null);
+    showPage('pageEntry');
+  }
+
+  function enterUser() {
+    currentRole = 'user';
+    setNav('user');
+    goUser();
+  }
+
+  function goUser() {
+    showPage('pageUser');
+  }
+
+  function showReservas() {
+    renderReservas();
+    showPage('pageReservas');
+  }
+
+  function enterAdmin() {
+    currentRole = 'admin';
+    setNav('admin');
+    renderAdminTab(activeTab);
+    showPage('pageAdmin');
+  }
+
+  /* ── FLOW START ─────────────────────────────────────────────────── */
+  function startFlow(type) {
+    currentFlow = type; selectedSlot = null; lastReserva = null;
+    const titles = {
+      'sitio-menu':  ['Sitio + Menú del día',    'Elige el día y la franja horaria'],
+      'para-llevar': ['Comida para llevar',       'Elige el día y el horario de recogida'],
+      'solo-sitio':  ['Reservar sitio sin comida','Elige el día y la franja horaria']
+    };
+    document.getElementById('formTitle').textContent = titles[type][0];
+    document.getElementById('formSub').textContent   = titles[type][1];
+    const dateInput = document.getElementById('inputDate');
+    const notice    = document.getElementById('weekNotice');
+    
+    if (cfgStartDate && cfgEndDate) {
+      dateInput.min      = cfgStartDate;
+      dateInput.max      = cfgEndDate;
+      dateInput.disabled = false;
+      if (notice) {
+        const fmt = d => new Date(d+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long'});
+        notice.innerHTML = `<div style="background:var(--primary-light);color:var(--primary);font-size:.8rem;font-weight:600;padding:6px 10px;border-radius:7px;margin-bottom:10px">📆 Disponible del ${fmt(cfgStartDate)} al ${fmt(cfgEndDate)}</div>`;
+      }
+    } else {
+      dateInput.min      = '';
+      dateInput.max      = '';
+      dateInput.disabled = true;
+      if (notice) notice.innerHTML = `<div style="background:#fef2f2;color:var(--danger);font-size:.82rem;padding:8px 12px;border-radius:7px;margin-bottom:10px">⚠️ El administrador aún no ha configurado las fechas disponibles. Inténtalo más tarde.</div>`;
+    }
+    dateInput.value = '';
+    document.getElementById('inputEmail').value = '';
+    foodQty = {};
+    
+    // Al iniciar el flujo, SIEMPRE ocultamos la sección del menú hasta que se elija fecha y hora
+    document.getElementById('sectionMenu').style.display = 'none';
+    if (type !== 'solo-sitio') { renderFoodSelector(null); }
+    
+    renderSlots();
+    document.getElementById('btnConfirmar').disabled = true;
+    showPage('pageForm');
+  }
+
+  /* ── SLOTS ──────────────────────────────────────────────────────── */
+  function getUsed(date, slot) {
+    return reservas.filter(r => r.date === date && r.slot === slot && HAS_SEAT(r.type)).length;
+  }
+
+  function renderSlots() {
+    const grid    = document.getElementById('slotGrid');
+    const dateStr = document.getElementById('inputDate').value;
+    const dayIdx  = getDayIdx(dateStr);
+    const dayKey  = dayIdx >= 0 ? DAYS[dayIdx] : null;
+    grid.innerHTML = '';
+    SLOTS.forEach(slot => {
+      const btn    = document.createElement('button');
+      const cap    = dayKey ? ((capacidades[dayKey] || {})[slot] || 0) : 0;
+      const used   = dateStr ? getUsed(dateStr, slot) : 0;
+      const avail  = cap > 0 ? cap - used : null;
+      const isFull = avail !== null && avail <= 0;
+      if (isFull && HAS_SEAT(currentFlow)) btn.disabled = true;
+      btn.className = 'slot-btn' + (selectedSlot === slot ? ' selected' : '');
+      let availHtml = '';
+      if (cap > 0) {
+        const cls = isFull ? 'full' : avail <= 3 ? 'warn' : 'ok';
+        availHtml = `<div class="slot-avail ${cls}">${isFull ? 'Completo' : avail + ' plaza' + (avail !== 1 ? 's' : '')}</div>`;
+      } else if (dayKey) {
+        availHtml = `<div class="slot-avail" style="color:var(--gray-400)">Libre</div>`;
+      }
+      btn.innerHTML = `<div class="slot-time">${slot}</div>${availHtml}`;
+      btn.onclick = () => { if (!btn.disabled) selectSlot(slot); };
+      grid.appendChild(btn);
+    });
+  }
+
+  function selectSlot(slot) { selectedSlot = slot; renderSlots(); checkForm(); }
+
+  /* ── DATE ───────────────────────────────────────────────────────── */
+  function getDayIdx(d) {
+    if (!d) return -1;
+    const dow = new Date(d + 'T12:00:00').getDay();
+    return dow >= 1 && dow <= 5 ? dow - 1 : -1;
+  }
+
+  function onDateChange() {
+    const dateStr = document.getElementById('inputDate').value;
+    selectedSlot  = null;
+    renderSlots();
+    if (currentFlow !== 'solo-sitio') {
+      const dayIdx = getDayIdx(dateStr);
+      // Reset all quantities when date changes
+      foodQty = {};
+      if (dayIdx === -1) {
+        renderFoodSelector(null);
+      } else {
+        renderFoodSelector(dayIdx);
+      }
+    }
+    checkForm();
+  }
+
+  function renderDayMenuInfo(dayIdx) {
+    const dayKey = DAYS[dayIdx];
+    const menu   = menus[dayKey] || {};
+    const p1a = menu.p1op1 || null;
+    const p1b = menu.p1op2 || null;
+    const p2a = menu.p2op1 || null;
+    const p2b = menu.p2op2 || null;
+    const area = document.getElementById('menuDayInfo');
+    if (p1a || p1b || p2a || p2b) {
+      const optRow = (label, a, b) => (a || b) ? `
+        <div style="margin-bottom:8px">
+          <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--gray-600);margin-bottom:4px">${label}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            ${a ? `<span style="background:white;border:1px solid var(--gray-200);border-radius:6px;padding:3px 10px;font-size:.85rem">${a}</span>` : ''}
+            ${b ? `<span style="background:white;border:1px solid var(--gray-200);border-radius:6px;padding:3px 10px;font-size:.85rem">${b}</span>` : ''}
+          </div>
+        </div>` : '';
+      area.innerHTML = `<div class="menu-info" style="margin-bottom:14px">
+        <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--primary);margin-bottom:8px">Menú del día · ${dayKey}</div>
+        ${optRow('Primer plato', p1a, p1b)}
+        ${optRow('Segundo plato', p2a, p2b)}
+      </div>`;
+    } else {
+      area.innerHTML = '';
+    }
+  }
+
+  /* ── FOOD SELECTOR ─────────────────────────────────────────────── */
+
+  // Map keywords in dish names to Unsplash photo IDs (curated, reliable)
+  const DISH_PHOTOS = [
+    { keys:['lentejas','potaje','garbanzos','judías','judias'],      id:'photo-1547592180-85f173990554' }, // legumes
+    { keys:['sopa','caldo','cocido','fideos'],                       id:'photo-1547592166-23ac45744acd' }, // soup
+    { keys:['crema','calabaza','puerro','puerros'],                  id:'photo-1476718406336-bb5a9690ee2a' }, // cream soup
+    { keys:['gazpacho','salmorejo'],                                 id:'photo-1606756790138-261d2b21cd75' }, // gazpacho
+    { keys:['ensalada','César','cesar','mixta'],                     id:'photo-1512621776951-a57141f2eefd' }, // salad
+    { keys:['macarrones','espaguetis','pasta','carbonara','boloñesa','bolonesa'], id:'photo-1556761175-b413da4baf72' }, // pasta
+    { keys:['arroz','paella','cubana'],                              id:'photo-1536304929831-ee1ca9d44906' }, // rice
+    { keys:['pisto','revuelto','verdura','verduras'],                id:'photo-1546793665-c74683f339c1' }, // veggies
+    { keys:['patatas','croquetas','bravas'],                         id:'photo-1568901346375-23c9450c58cd' }, // fried
+    { keys:['pollo','pechuga','muslo'],                              id:'photo-1598103442097-8b74394b95c7' }, // chicken
+    { keys:['merluza','salmón','salmon','bacalao','dorada','lubina','rodaballo','sepia','calamares','pescado'], id:'photo-1519708227418-c8fd9a32b7a2' }, // fish
+    { keys:['ternera','entrecot','chuletillas','cordero','filete'],  id:'photo-1544025162-d76538569186' }, // beef
+    { keys:['lomo','secreto','cerdo','ibérico','iberico'],           id:'photo-1432139509613-5c4255815697' }, // pork
+    { keys:['hamburguesa'],                                          id:'photo-1568901346375-23c9450c58cd' }, // burger
+    { keys:['albóndigas','albondigas','carrillera','estofada'],      id:'photo-1547592166-23ac45744acd' }, // stew
+    { keys:['tortilla','huevos','huevo'],                            id:'photo-1510693206972-df098062cb31' }, // eggs
+  ];
+
+  // Fixed item photos (specific, curated)
+  const FIXED_PHOTOS = {
+    ensalada:    'photo-1512621776951-a57141f2eefd',
+    pechuga:     'photo-1598103442097-8b74394b95c7',
+    lomo:        'photo-1432139509613-5c4255815697',
+    hamburguesa: 'photo-1568901346375-23c9450c58cd',
+  };
+
+  function getDishPhotoUrl(name) {
+    if (!name) return null;
+    const lower = name.toLowerCase();
+    const match = DISH_PHOTOS.find(p => p.keys.some(k => lower.includes(k)));
+    if (!match) return null;
+    return `https://images.unsplash.com/${match.id}?w=120&h=120&fit=crop&crop=center&auto=format&q=70`;
+  }
+
+  function foodItemHtml(id, fixedPhotoId, name, qty, catLabel) {
+    const photoUrl = fixedPhotoId
+      ? `https://images.unsplash.com/${fixedPhotoId}?w=120&h=120&fit=crop&crop=center&auto=format&q=70`
+      : getDishPhotoUrl(name);
+    const imgHtml = photoUrl
+      ? `<img class="food-img" src="${photoUrl}" alt="${esc(name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+        + `<div class="food-img-emoji" style="display:none">🍴</div>`
+      : `<div class="food-img-emoji">🍴</div>`;
+    return `<div class="food-item ${qty > 0 ? 'has-qty' : ''}" id="fi_${id}">
+      ${imgHtml}
+      <div style="flex:1;min-width:0">
+        <div class="food-name">${name}</div>
+        ${catLabel ? `<div class="food-cat">${catLabel}</div>` : ''}
+      </div>
+      <div class="qty-ctrl">
+        <button class="qty-btn" onclick="changeQty('${id}',-1)">−</button>
+        <span class="qty-num" id="qty_${id}">${qty}</span>
+        <button class="qty-btn" onclick="changeQty('${id}',1)">+</button>
+      </div>
+    </div>`;
+  }
+
+  function renderFoodSelector(dayIdx) {
+    let html = '';
+
+    // ── Configured daily menu items ──
+    if (dayIdx !== null && dayIdx >= 0) {
+      const m = menus[DAYS[dayIdx]] || {};
+      const sections = [
+        { label:'Primer plato',  items:[ {id:'m_p1op1', name:m.p1op1}, {id:'m_p1op2', name:m.p1op2} ] },
+        { label:'Segundo plato', items:[ {id:'m_p2op1', name:m.p2op1}, {id:'m_p2op2', name:m.p2op2} ] },
+      ];
+      const hasDyn = sections.some(s => s.items.some(x => x.name));
+      if (hasDyn) {
+        html += `<div class="food-section-lbl">🍽️ Menú del día · ${DAYS[dayIdx]}</div>`;
+        sections.forEach(sec => {
+          const valid = sec.items.filter(x => x.name);
+          if (!valid.length) return;
+          html += `<div class="food-sublbl">${sec.label}</div>`;
+          valid.forEach(f => {
+            html += foodItemHtml(f.id, null, f.name, foodQty[f.id]||0, sec.label);
+          });
+        });
+      }
+    }
+
+    // ── Fixed items ──
+    html += `<div class="food-section-lbl">🍴 Platos disponibles</div>`;
+    FOOD_ITEMS.forEach(f => {
+      html += foodItemHtml(f.id, FIXED_PHOTOS[f.id] || null, f.name, foodQty[f.id]||0, null);
+    });
+
+    document.getElementById('foodItems').innerHTML = html;
+  }
+
+  function changeQty(id, delta) {
+    foodQty[id] = Math.max(0, (foodQty[id] || 0) + delta);
+    document.getElementById('qty_' + id).textContent = foodQty[id];
+    document.getElementById('fi_' + id).classList.toggle('has-qty', foodQty[id] > 0);
+    checkForm();
+  }
+
+  function getTotalQty() { return Object.values(foodQty).reduce((s, v) => s + v, 0); }
+
+function checkForm() {
+    const dateStr     = document.getElementById('inputDate').value;
+    const email       = document.getElementById('inputEmail').value.trim();
+    const isValidDate = dateStr && getDayIdx(dateStr) !== -1;
+    const hasSlot     = selectedSlot !== null;
+
+    // Lógica de visibilidad del menú: Mostrar solo si hay fecha Y franja seleccionada
+    if (currentFlow !== 'solo-sitio') {
+      const sectionMenu = document.getElementById('sectionMenu');
+      if (isValidDate && hasSlot) {
+        sectionMenu.style.display = 'block';
+      } else {
+        sectionMenu.style.display = 'none';
+      }
+    }
+
+    const hasFood = currentFlow === 'solo-sitio' || getTotalQty() > 0;
+    const ok = isValidDate && hasSlot && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && hasFood;
+    
+    document.getElementById('btnConfirmar').disabled = !ok;
+    
+    if (currentFlow !== 'solo-sitio') {
+      const hint = document.getElementById('foodHint');
+      if (hint) hint.style.color = (getTotalQty() > 0) ? 'var(--success)' : 'var(--gray-400)';
+    }
+  }
+
+  /* ── CONFIRM ────────────────────────────────────────────────────── */
+  function confirmarReserva() {
+    const dateStr       = document.getElementById('inputDate').value;
+    const dayIdx        = getDayIdx(dateStr);
+    const dayName       = DAYS[dayIdx];
+    const dateFormatted = new Date(dateStr + 'T12:00:00').toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long' });
+    const email         = document.getElementById('inputEmail').value.trim();
+
+    reservaCounter++;
+    const id      = String(reservaCounter).padStart(4, '0');
+    // Build pedido from all non-zero foodQty entries (fixed + dynamic menu items)
+    let pedido = [];
+    if (currentFlow !== 'solo-sitio') {
+      // Dynamic day-menu items
+      const dayMenuItems = [
+        { id:'m_p1op1', name: (menus[dayName]||{}).p1op1 },
+        { id:'m_p1op2', name: (menus[dayName]||{}).p1op2 },
+        { id:'m_p2op1', name: (menus[dayName]||{}).p2op1 },
+        { id:'m_p2op2', name: (menus[dayName]||{}).p2op2 },
+      ];
+      dayMenuItems.forEach(f => { if (f.name && (foodQty[f.id]||0) > 0) pedido.push({ id:f.id, name:f.name, qty:foodQty[f.id] }); });
+      // Fixed items
+      FOOD_ITEMS.forEach(f => { if ((foodQty[f.id]||0) > 0) pedido.push({ id:f.id, name:f.name, qty:foodQty[f.id] }); });
+    }
+
+    const reserva = { id, type: currentFlow, date: dateStr, dateFormatted, day: dayName, slot: selectedSlot, pedido, email, createdAt: new Date().toISOString() };
+    reservas.unshift(reserva);
+    saveData();
+    lastReserva = reserva;
+
+    document.getElementById('successNum').textContent = '#' + id;
+    let detail = `<b>${TYPE_LABELS[currentFlow]}</b><br>${cap1(dateFormatted)}<br>`;
+    detail += currentFlow !== 'para-llevar' ? `Franja: ${selectedSlot} – ${addMins(selectedSlot,30)}<br>` : `Recogida: ${selectedSlot}<br>`;
+    if (pedido.length) detail += `<br><b>Pedido:</b><br>` + pedido.map(p => `${p.qty}× ${p.name}`).join(' · ');
+    document.getElementById('successDetail').innerHTML = detail;
+    document.getElementById('emailNotice').textContent = `Pulsa el botón de abajo para abrir el correo de confirmación dirigido a ${email}.`;
+    showPage('pageSuccess');
+  }
+
+  /* ── EMAIL INDIVIDUAL ───────────────────────────────────────────── */
+  function abrirEmail() {
+    if (!lastReserva) return;
+    const r   = lastReserva;
+    const sub = encodeURIComponent(`✅ Reserva #${r.id} confirmada – Cantina`);
+    let body  = `Hola,\n\nTu reserva en la cantina ha sido confirmada.\n\n`;
+    body += `📋 Nº reserva: #${r.id}\n📌 Tipo: ${TYPE_LABELS[r.type]}\n📅 Día: ${cap1(r.dateFormatted)}\n`;
+    body += r.type !== 'para-llevar' ? `🕐 Franja: ${r.slot} – ${addMins(r.slot,30)}\n` : `🕐 Recogida: ${r.slot}\n`;
+    if (r.pedido && r.pedido.length) body += `\n🍽️ Pedido:\n` + r.pedido.map(p => `   • ${p.qty}× ${p.name}`).join('\n') + '\n';
+    body += `\n¡Buen provecho!\nCantina`;
+    const cc = cfgEmailCopia ? `&cc=${encodeURIComponent(cfgEmailCopia)}` : '';
+    window.location.href = `mailto:${encodeURIComponent(r.email)}?subject=${sub}${cc}&body=${encodeURIComponent(body)}`;
+  }
+
+  /* ── EMAIL RESUMEN ──────────────────────────────────────────────── */
+  function enviarResumenAhora() {
+    const to      = cfgEmailCopia;
+    if (!to) { alert('Configura primero el email de la cantina en este mismo panel.'); return; }
+    const today   = new Date().toISOString().split('T')[0];
+    const hoy     = new Date(today + 'T12:00:00').toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long' });
+    const delDia  = reservas.filter(r => r.date === today);
+    const sub     = encodeURIComponent(`📊 Resumen reservas cantina – ${cap1(hoy)}`);
+    let body = `Resumen de reservas del ${cap1(hoy)}\n`;
+    body += `${'─'.repeat(40)}\n\n`;
+    if (!delDia.length) {
+      body += `No hay reservas para hoy.\n`;
+    } else {
+      delDia.forEach(r => {
+        const p1 = r.menu ? (r.menu.primeroLabel || r.menu.primero || '—') : null;
+        body += `#${r.id} · ${TYPE_LABELS[r.type]}\n`;
+        body += `   📧 ${r.email}\n`;
+        body += `   🕐 ${r.slot}${r.type !== 'para-llevar' ? ' – '+addMins(r.slot,30) : ' (recogida)'}\n`;
+        if (r.pedido && r.pedido.length) body += `   🍽️ ` + r.pedido.map(p => `${p.qty}× ${p.name}`).join(', ') + '\n';
+        body += '\n';
+      });
+      body += `Total: ${delDia.length} reserva${delDia.length !== 1 ? 's' : ''}\n`;
+    }
+    window.location.href = `mailto:${encodeURIComponent(to)}?subject=${sub}&body=${encodeURIComponent(body)}`;
+  }
+
+  /* ── RESERVAS LIST ──────────────────────────────────────────────── */
+  function renderReservas() {
+    const list = document.getElementById('reservasList');
+    if (!reservas.length) { list.innerHTML = '<p class="empty-msg">No hay reservas todavía</p>'; return; }
+    list.innerHTML = reservas.map(r => {
+      const slotInfo   = r.type === 'para-llevar' ? `Recogida ${r.slot}` : `${r.slot} – ${addMins(r.slot,30)}`;
+      const pedidoStr  = r.pedido && r.pedido.length ? ' · ' + r.pedido.map(p => `${p.qty}×${p.name}`).join(', ') : '';
+      return `<div class="res-item">
+        <div>
+          <div class="res-type">${TYPE_LABELS[r.type]}</div>
+          <div class="res-main">${cap1(r.dateFormatted)} <span style="color:var(--gray-400);font-weight:400">#${r.id}</span></div>
+          <div class="res-sub">${slotInfo}${pedidoStr}</div>
+        </div>
+        <button class="res-del" onclick="deleteReserva('${r.id}')">Eliminar</button>
+      </div>`;
+    }).join('');
+  }
+
+  function deleteReserva(id) {
+    if (!confirm('¿Eliminar esta reserva?')) return;
+    reservas = reservas.filter(r => r.id !== id);
+    saveData(); renderReservas();
+  }
+
+  /* ── ADMIN TABS ─────────────────────────────────────────────────── */
+  function switchTab(tab) {
+    activeTab = tab;
+    document.querySelectorAll('.cfg-tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.cfg-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab'+tab+'Btn').classList.add('active');
+    document.getElementById('panel'+tab).classList.add('active');
+    renderAdminTab(tab);
+  }
+
+  function renderAdminTab(tab) {
+    if (tab === 'Menu')    renderMenuTab();
+    if (tab === 'Plazas')  renderPlazasTab();
+    if (tab === 'Email')   renderEmailTab();
+    if (tab === 'Informe') renderInformeTab();
+  }
+
+  /* MENU TAB */
+  function renderMenuTab() {
+    // restore date inputs + status
+    const si = document.getElementById('cfgStartDate');
+    const ei = document.getElementById('cfgEndDate');
+    if (si) si.value = cfgStartDate;
+    if (ei) ei.value = cfgEndDate;
+    renderDateStatus();
+
+    document.getElementById('configMenuDays').innerHTML = DAYS.map((day, i) => {
+      const m   = menus[day] || {};
+      const isSet = m.p1op1 || m.p1op2 || m.p2op1 || m.p2op2;
+      const sub = isSet
+        ? [m.p1op1, m.p1op2].filter(Boolean).join(' / ') || '✓ Configurado'
+        : 'Sin configurar';
+      return `
+        <div class="day-card">
+          <div class="day-header" id="mh${i}" onclick="togMenu(${i})">
+            <span class="day-name">${day}</span>
+            <span class="day-status ${isSet?'set':''}">${isSet ? '✓ Configurado' : 'Sin configurar'}</span>
+          </div>
+          <div class="day-body" id="mb${i}">
+
+            <div style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--gray-400);margin-bottom:10px">🥗 Primer plato</div>
+            <div class="form-row">
+              <label>Opción 1</label>
+              <input type="text" id="p1op1_${i}" value="${esc(m.p1op1||'')}" placeholder="Ej: Lentejas con chorizo">
+            </div>
+            <div class="form-row">
+              <label>Opción 2</label>
+              <input type="text" id="p1op2_${i}" value="${esc(m.p1op2||'')}" placeholder="Ej: Crema de verduras">
+            </div>
+
+            <div style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--gray-400);margin:14px 0 10px">🍖 Segundo plato</div>
+            <div class="form-row">
+              <label>Opción 1</label>
+              <input type="text" id="p2op1_${i}" value="${esc(m.p2op1||'')}" placeholder="Ej: Pollo al horno con patatas">
+            </div>
+            <div class="form-row">
+              <label>Opción 2</label>
+              <input type="text" id="p2op2_${i}" value="${esc(m.p2op2||'')}" placeholder="Ej: Merluza a la plancha">
+            </div>
+
+            <button class="btn-save" onclick="saveMenuDay(${i},'${day}')">Guardar ${day}</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function togMenu(i) {
+    document.getElementById('mb'+i).classList.toggle('open');
+    document.getElementById('mh'+i).classList.toggle('open');
+  }
+
+  function saveMenuDay(i, day) {
+    menus[day] = {
+      p1op1: document.getElementById('p1op1_'+i).value.trim(),
+      p1op2: document.getElementById('p1op2_'+i).value.trim(),
+      p2op1: document.getElementById('p2op1_'+i).value.trim(),
+      p2op2: document.getElementById('p2op2_'+i).value.trim()
+    };
+    saveData(); renderMenuTab(); togMenu(i);
+  }
+
+  /* PLAZAS TAB */
+  function aplicarPlazasMasivo() {
+    const raw = document.getElementById('bulkPlazas').value;
+    if (raw === '') { alert('Introduce un número de plazas (0 para sin límite).'); return; }
+    const n = parseInt(raw);
+    DAYS.forEach(day => {
+      const caps = {};
+      SLOTS.forEach(slot => { caps[slot] = n; });
+      capacidades[day] = caps;
+    });
+    saveData();
+    renderPlazasTab();
+    document.getElementById('bulkPlazas').value = '';
+    // Feedback visual
+    const btn = event.target;
+    const orig = btn.textContent;
+    btn.textContent = '✓ Aplicado';
+    btn.style.background = 'var(--success)';
+    setTimeout(() => { btn.textContent = orig; btn.style.background = 'var(--admin)'; }, 1800);
+  }
+
+  function renderPlazasTab() {
+    document.getElementById('configPlazasDays').innerHTML = DAYS.map((day, i) => {
+      const caps  = capacidades[day] || {};
+      const isSet = SLOTS.some(s => caps[s] > 0);
+      const slotsHtml = SLOTS.map(slot => {
+        const key = 'c_'+i+'_'+slot.replace(':','');
+        return `<div class="cap-row">
+          <label>${slot}</label>
+          <input type="number" id="${key}" min="0" max="999" value="${caps[slot]||''}" placeholder="0">
+        </div>`;
+      }).join('');
+      return `
+        <div class="day-card">
+          <div class="day-header" id="ph${i}" onclick="togPlazas(${i})">
+            <span class="day-name">${day}</span>
+            <span class="day-status ${isSet?'set':''}">${isSet?'✓ Con límite':'Sin límite'}</span>
+          </div>
+          <div class="day-body" id="pb${i}">
+            <div class="cap-grid">${slotsHtml}</div>
+            <p class="cap-hint">0 o vacío = sin límite de plazas</p>
+            <br>
+            <button class="btn-save" onclick="savePlazasDay(${i},'${day}')">Guardar ${day}</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function togPlazas(i) {
+    document.getElementById('pb'+i).classList.toggle('open');
+    document.getElementById('ph'+i).classList.toggle('open');
+  }
+
+  function savePlazasDay(i, day) {
+    const caps = {};
+    SLOTS.forEach(slot => {
+      const v = document.getElementById('c_'+i+'_'+slot.replace(':','')).value;
+      caps[slot] = v !== '' ? parseInt(v) : 0;
+    });
+    capacidades[day] = caps;
+    saveData(); renderPlazasTab(); togPlazas(i);
+  }
+
+  /* EMAIL TAB */
+  function renderEmailTab() {
+    document.getElementById('cfgEmailCopia').value   = cfgEmailCopia;
+    document.getElementById('cfgScheduleTime').value = cfgSchedule;
+    updateScheduleStatus();
+  }
+
+  function saveCfgEmail() {
+    cfgEmailCopia = document.getElementById('cfgEmailCopia').value.trim();
+    localStorage.setItem('cantina_cfg_email', cfgEmailCopia);
+  }
+
+  function saveScheduleTime() {
+    cfgSchedule = document.getElementById('cfgScheduleTime').value;
+    localStorage.setItem('cantina_schedule_time', cfgSchedule);
+    updateScheduleStatus();
+  }
+
+  function updateScheduleStatus() {
+    const el = document.getElementById('scheduleStatus');
+    if (!el) return;
+    if (cfgSchedule) {
+      el.innerHTML = `<span class="schedule-status active">⏰ Envío programado a las ${cfgSchedule} (página debe estar abierta)</span>`;
+    } else {
+      el.innerHTML = `<span class="schedule-status inactive">Sin programar · selecciona una hora</span>`;
+    }
+  }
+
+  /* ── INFORME TAB ────────────────────────────────────────────────── */
+  function infHoy() {
+    const t = new Date().toISOString().split('T')[0];
+    document.getElementById('infFechaDesde').value = t;
+    document.getElementById('infFechaHasta').value = t;
+    renderInformeTab();
+  }
+
+  function infSemana() {
+    const now  = new Date();
+    const dow  = now.getDay() || 7; // Mon=1..Sun=7
+    const mon  = new Date(now); mon.setDate(now.getDate() - dow + 1);
+    const fri  = new Date(mon); fri.setDate(mon.getDate() + 4);
+    document.getElementById('infFechaDesde').value = mon.toISOString().split('T')[0];
+    document.getElementById('infFechaHasta').value = fri.toISOString().split('T')[0];
+    renderInformeTab();
+  }
+
+  function renderInformeTab() {
+    const desde = document.getElementById('infFechaDesde').value;
+    const hasta = document.getElementById('infFechaHasta').value;
+    const el    = document.getElementById('informeContent');
+
+    // Filter: has food, within date range
+    let filtered = reservas.filter(r => r.pedido && r.pedido.length > 0);
+    if (desde) filtered = filtered.filter(r => r.date >= desde);
+    if (hasta) filtered = filtered.filter(r => r.date <= hasta);
+
+    if (!filtered.length) {
+      el.innerHTML = `<div style="background:white;border-radius:var(--radius);padding:40px;text-align:center;box-shadow:var(--shadow);color:var(--gray-400)">
+        <div style="font-size:2.5rem;margin-bottom:10px">📭</div>
+        <div style="font-size:.93rem">No hay reservas con comida en el periodo seleccionado</div>
+      </div>`;
+      return;
+    }
+
+    // ── Dish summary ──────────────────────────────────────────────
+    const totals = {}; // { dishName: qty }
+    filtered.forEach(r => r.pedido.forEach(p => {
+      totals[p.name] = (totals[p.name] || 0) + p.qty;
+    }));
+    const sortedDishes = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+    const totalUnits   = sortedDishes.reduce((s, [, q]) => s + q, 0);
+
+    const dishRows = sortedDishes.map(([name, qty]) => {
+      const pct = Math.round(qty / totalUnits * 100);
+      return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--gray-100)">
+        <div style="flex:1;font-size:.9rem;font-weight:500">${name}</div>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+          <div style="width:90px;height:7px;background:var(--gray-100);border-radius:4px;overflow:hidden">
+            <div style="width:${pct}%;height:100%;background:var(--admin);border-radius:4px"></div>
+          </div>
+          <span style="font-weight:700;font-size:.9rem;min-width:24px;text-align:right">${qty}</span>
+        </div>
+      </div>`;
+    }).join('');
+
+    // ── Reservation list ──────────────────────────────────────────
+    // Group by date
+    const byDate = {};
+    filtered.forEach(r => { (byDate[r.date] = byDate[r.date] || []).push(r); });
+    const datesSorted = Object.keys(byDate).sort();
+
+    const resRows = datesSorted.map(date => {
+      const fmt = new Date(date + 'T12:00:00').toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long' });
+      const rows = byDate[date].map(r => {
+        const slotTxt = r.type === 'para-llevar' ? `Recogida ${r.slot}` : `${r.slot} – ${addMins(r.slot,30)}`;
+        const platos  = r.pedido.map(p => `${p.qty}× ${p.name}`).join(' · ');
+        const typeBadge = `<span style="font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--admin-light);color:var(--admin)">${TYPE_LABELS[r.type]}</span>`;
+        return `<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--gray-100)">
+          <div style="flex-shrink:0;background:var(--admin);color:white;font-weight:700;font-size:.78rem;padding:3px 9px;border-radius:20px;margin-top:1px">#${r.id}</div>
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px">
+              ${typeBadge}
+              <span style="font-size:.8rem;color:var(--gray-600)">${slotTxt}</span>
+            </div>
+            <div style="font-size:.83rem;color:var(--gray-600);margin-bottom:2px">📧 ${r.email}</div>
+            <div style="font-size:.85rem;font-weight:500">🍽️ ${platos}</div>
+          </div>
+        </div>`;
+      }).join('');
+      return `<div style="margin-bottom:4px">
+        <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--admin);padding:10px 0 4px">${cap1(fmt)} · ${byDate[date].length} reserva${byDate[date].length!==1?'s':''}</div>
+        ${rows}
+      </div>`;
+    }).join('');
+
+    const rangoTxt = desde && hasta && desde !== hasta
+      ? `Del ${new Date(desde+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'short'})} al ${new Date(hasta+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'short'})}`
+      : desde ? new Date(desde+'T12:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}) : 'Todo el historial';
+
+    el.innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px">
+        <div style="background:white;border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow);text-align:center">
+          <div style="font-size:1.5rem;font-weight:800;color:var(--admin)">${filtered.length}</div>
+          <div style="font-size:.75rem;color:var(--gray-600);margin-top:2px">Reservas con comida</div>
+        </div>
+        <div style="background:white;border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow);text-align:center">
+          <div style="font-size:1.5rem;font-weight:800;color:var(--admin)">${totalUnits}</div>
+          <div style="font-size:.75rem;color:var(--gray-600);margin-top:2px">Platos totales</div>
+        </div>
+        <div style="background:white;border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow);text-align:center">
+          <div style="font-size:1.5rem;font-weight:800;color:var(--admin)">${sortedDishes.length}</div>
+          <div style="font-size:.75rem;color:var(--gray-600);margin-top:2px">Platos distintos</div>
+        </div>
+      </div>
+
+      <div style="background:white;border-radius:var(--radius);padding:18px;margin-bottom:14px;box-shadow:var(--shadow)">
+        <div class="section-title" style="margin-bottom:12px"><span>📊</span> Resumen de platos · <span style="font-weight:400;color:var(--gray-600)">${rangoTxt}</span></div>
+        ${dishRows}
+      </div>
+
+      <div style="background:white;border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)">
+        <div class="section-title" style="margin-bottom:4px"><span>📋</span> Detalle de reservas</div>
+        ${resRows}
+      </div>`;
+  }
+
+  /* ── SCHEDULE CHECK ─────────────────────────────────────────────── */
+  function checkSchedule() {
+    if (!cfgSchedule || !cfgEmailCopia) return;
+    const now  = new Date();
+    const hhmm = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+    if (hhmm === cfgSchedule) {
+      const today = now.toISOString().split('T')[0];
+      if (localStorage.getItem('cantina_last_auto') !== today) {
+        localStorage.setItem('cantina_last_auto', today);
+        enviarResumenAhora();
+      }
+    }
+  }
+  setInterval(checkSchedule, 30000); // comprueba cada 30 segundos
+
+  /* ── DATE RANGE HELPERS ─────────────────────────────────────────── */
+  function saveCfgDates() {
+    cfgStartDate = document.getElementById('cfgStartDate').value;
+    cfgEndDate   = document.getElementById('cfgEndDate').value;
+    localStorage.setItem('cantina_cfg_start', cfgStartDate);
+    localStorage.setItem('cantina_cfg_end',   cfgEndDate);
+    renderDateStatus();
+  }
+
+  function renderDateStatus() {
+    const el = document.getElementById('cfgDateStatus');
+    if (!el) return;
+    if (cfgStartDate && cfgEndDate) {
+      const fmt = d => new Date(d+'T12:00:00').toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'long'});
+      el.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;background:var(--success-light);color:var(--success);font-weight:600;padding:5px 12px;border-radius:20px">✓ ${fmt(cfgStartDate)} → ${fmt(cfgEndDate)}</span>`;
+    } else {
+      el.innerHTML = `<span style="color:var(--gray-400)">Sin rango configurado · los usuarios no podrán seleccionar fecha</span>`;
+    }
+  }
+
+  /* ── UTILS ──────────────────────────────────────────────────────── */
+  function addMins(t, m) {
+    const [h,mm] = t.split(':').map(Number), x = h*60+mm+m;
+    return String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0');
+  }
+  function cap1(s) { return s ? s.charAt(0).toUpperCase()+s.slice(1) : s; }
+  function esc(s)  { return (s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+
+  /* ── AUTOCOMPLETE (admin menu inputs) ──────────────────────────── */
+  let acTarget = null;  // the input currently being helped
+  let acItems  = [];    // current filtered suggestions
+  let acIdx    = -1;    // highlighted suggestion index
+
+  const acDrop = document.getElementById('ac-dropdown');
+
+  function acShow(input) {
+    const q       = input.value.trim().toLowerCase();
+    acTarget      = input;
+    acIdx         = -1;
+    if (!q) { acHide(); return; }
+    acItems = DISH_SUGGESTIONS.filter(s => s.toLowerCase().includes(q));
+    if (!acItems.length) { acHide(); return; }
+
+    acDrop.innerHTML = acItems.map((s, i) =>
+      `<div class="ac-item" data-i="${i}" onmousedown="acPick(${i})">${s}</div>`
+    ).join('');
+
+    const rect = input.getBoundingClientRect();
+    acDrop.style.left   = rect.left + 'px';
+    acDrop.style.top    = (rect.bottom + 4 + window.scrollY) + 'px';
+    acDrop.style.width  = rect.width + 'px';
+    acDrop.style.display = 'block';
+  }
+
+  function acHide() {
+    acDrop.style.display = 'none';
+    acItems = []; acIdx = -1; acTarget = null;
+  }
+
+  function acHighlight(i) {
+    acIdx = i;
+    acDrop.querySelectorAll('.ac-item').forEach((el, j) =>
+      el.classList.toggle('ac-active', j === i)
+    );
+    if (i >= 0) acDrop.querySelectorAll('.ac-item')[i]?.scrollIntoView({ block:'nearest' });
+  }
+
+  function acPick(i) {
+    if (!acTarget) return;
+    acTarget.value = acItems[i];
+    acHide();
+    acTarget.focus();
+  }
+
+  // Event delegation on the whole document for admin menu inputs
+  document.addEventListener('input', e => {
+    if (e.target.matches('#configMenuDays input[type="text"]')) {
+      acShow(e.target);
+    } else {
+      acHide();
+    }
+  });
+
+  document.addEventListener('keydown', e => {
+    if (!acTarget || acDrop.style.display === 'none') return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      acHighlight(Math.min(acIdx + 1, acItems.length - 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      acHighlight(Math.max(acIdx - 1, 0));
+    } else if (e.key === 'Tab' || e.key === 'Enter') {
+      const pick = acIdx >= 0 ? acIdx : 0;
+      if (acItems.length) {
+        e.preventDefault();
+        acPick(pick);
+      } else {
+        acHide();
+      }
+    } else if (e.key === 'Escape') {
+      acHide();
+    }
+  });
+
+  document.addEventListener('click', e => {
+    if (!acDrop.contains(e.target)) acHide();
+  });
+
+  document.addEventListener('focusout', e => {
+    // small delay so mousedown on ac-item fires first
+    setTimeout(() => {
+      if (acTarget && document.activeElement !== acTarget) acHide();
+    }, 150);
+  });
+</script>
+</body>
+</html>
